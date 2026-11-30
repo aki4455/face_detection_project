@@ -1,0 +1,79 @@
+# =============================================================================
+# PRIVACY: face images are personal data.
+# Assignment rule: "Do not put face photos in a public GitHub repository."
+# Two layers of protection:
+#   1. the whole data/ folder is ignored;
+#   2. every image/video file is ignored ANYWHERE in the repo, so a face photo
+#      saved by mistake in some other folder is still not committed.
+# Face-free figures for the README/report go in docs/figures/ (re-allowed below).
+# =============================================================================
+data/
+
+# [jJ][pP][gG]-style patterns match any letter case: phones save IMG_0001.JPG,
+# .MOV, .HEIC, and git is case-sensitive on Linux/macOS.
+*.[jJ][pP][gG]
+*.[jJ][pP][eE][gG]
+*.[pP][nN][gG]
+*.[bB][mM][pP]
+*.[gG][iI][fF]
+*.[wW][eE][bB][pP]
+*.[tT][iI][fF]
+*.[tT][iI][fF][fF]
+*.[hH][eE][iI][cC]
+*.[hH][eE][iI][fF]
+
+*.[mM][pP]4
+*.[mM][oO][vV]
+*.[aA][vV][iI]
+*.[mM][kK][vV]
+*.[wW][eE][bB][mM]
+*.3[gG][pP]
+*.[mM]4[vV]
+
+!docs/figures/
+!docs/figures/*.png
+
+# =============================================================================
+# Models: trained weights are large binaries and must stay our own work
+# (assignment: trained models may not be shared). The face-detector model is
+# downloaded automatically, so it is not stored in git either.
+# =============================================================================
+models/
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.tflite
+*.safetensors
+
+# =============================================================================
+# Documents: the assignment handout (course material) and the report PDF
+# (submitted on Canvas; reports may not be shared between students).
+# =============================================================================
+*.[pP][dD][fF]
+*.[dD][oO][cC][xX]
+
+# =============================================================================
+# Python
+# =============================================================================
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# =============================================================================
+# Secrets, local tool settings, editors, OS junk
+# =============================================================================
+.env
+.env.*
+.claude/settings.local.json
+.vscode/
+.idea/
+*.log
+Thumbs.db
+desktop.ini
+.DS_Store

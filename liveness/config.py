@@ -1,0 +1,68 @@
+"""Project-wide settings shared by every script.
+
+Everything that must be identical when collecting data, training and running the
+live demo (labels, face-crop geometry, input size, normalisation) is defined here
+once. If training and the demo prepared faces differently, the model would see a
+different kind of picture in class than it was trained on and accuracy would drop.
+"""
+from pathlib import Path
+
+# ----------------------------------------------------------------------------
+# Paths
+# ----------------------------------------------------------------------------
+ROOT = Path(__file__).resolve().parents[1]
+
+DATA_DIR = ROOT / "data"                  # PRIVATE (faces). Git-ignored, never published.
+RAW_DIR = DATA_DIR / "raw"                # full phone frames: raw/<person>/<label>/<session>/*.jpg
+CROPS_DIR = DATA_DIR / "crops"            # face crops cut from the raw frames
+MANIFEST_CSV = DATA_DIR / "manifest.csv"  # one row per crop: path, person, label, split
+
+MODELS_DIR = ROOT / "models"              # trained weights + face-detector model. Git-ignored.
+RUNS_DIR = ROOT / "runs"                  # one folder per training run (logs, curves, checkpoints)
+OUTPUTS_DIR = ROOT / "outputs"            # evaluation results
+FIGURES_DIR = ROOT / "docs" / "figures"   # face-free figures for the README/report (committed)
+
+# ----------------------------------------------------------------------------
+# Labels
+# ----------------------------------------------------------------------------
+# What was in front of the camera. Only "real" is a live person; the other three
+# are the attack types the assignment requires us to catch. We keep the attack
+# type (instead of a plain fake/real flag) so we can report errors per attack type.
+LABELS = ("real", "print", "screen", "replay")
+ATTACK_TYPES = ("print", "screen", "replay")
+
+LABEL_DESCRIPTIONS = {
+    "real": "live person in front of the phone",
+    "print": "face printed on paper, held up to the camera",
+    "screen": "photo of a face shown on a phone/tablet/laptop screen",
+    "replay": "video of a face played on a screen",
+}
+
+
+def is_live(label: str) -> int:
+    """Binary target used by the model: 1 = REAL (live person), 0 = FAKE (any attack)."""
+    return int(label == "real")
+
+
+# ----------------------------------------------------------------------------
+# Face crop: identical for data collection, training and the live demo
+# ----------------------------------------------------------------------------
+# The detector returns a tight box around the face. We cut a larger SQUARE around
+# it: side = CROP_SCALE x the longer side of the box. The extra margin keeps cues
+# that sit around the face: paper edges, fingers holding a print, phone bezels,
+# screen glare. Too large a margin would mostly add background, which the model
+# could memorise instead of learning real-vs-fake cues.
+CROP_SCALE = 1.8
+MIN_FACE_PX = 60           # ignore faces whose box is smaller than this (too far away to judge)
+DET_MIN_CONFIDENCE = 0.5   # face-detector confidence threshold
+
+# ----------------------------------------------------------------------------
+# Model input
+# ----------------------------------------------------------------------------
+# ImageNet-pretrained networks expect 224x224 RGB, normalised with the ImageNet
+# channel mean/std that they were originally trained with.
+IMG_SIZE = 224
+IMAGENET_MEAN = (0.485, 0.456, 0.406)
+IMAGENET_STD = (0.229, 0.224, 0.225)
+
+SEED = 42

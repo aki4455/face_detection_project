@@ -1,0 +1,24 @@
+# Python 3.10
+#
+# PyTorch is installed FIRST from the CUDA index (PyPI only has the CPU build for Windows):
+#   pip install torch==2.11.0 torchvision==0.26.0 --index-url https://download.pytorch.org/whl/cu128
+# then:
+#   pip install -r requirements.txt
+#
+# Without an NVIDIA GPU, plain `pip install -r requirements.txt` gives the CPU build, which also works (slower training).
+
+torch==2.11.0
+torchvision==0.26.0
+
+# Face detector (off-the-shelf detector is allowed; the liveness decision is our own model)
+mediapipe==1.2.3
+# MediaPipe depends on the *contrib* OpenCV build. Do not also install `opencv-python`:
+# both provide the same `cv2` module and overwrite each other.
+opencv-contrib-python==5.1.0.95
+
+numpy==2.2.6
+pillow==12.3.0
+scikit-learn==1.7.2
+pandas==2.3.3
+matplotlib==3.10.9
+tqdm==4.70.1
