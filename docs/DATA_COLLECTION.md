@@ -1,60 +1,101 @@
 # Data collection guide
 
 The model has to work on **people it has never seen** and on **the professor's own prints, screens
-and videos**. What makes that possible is **variety**: many people, many printers/papers/screens,
-many lighting conditions. The raw number of frames matters much less, because frames of one take are
-near-copies of each other.
+and videos**. What makes that possible is **variety**: many different faces, papers, printers, screens
+and lighting conditions. The raw number of frames matters much less, because the frames of one take
+are near-copies of each other.
 
-| | Minimum | Good |
+A **take** is one continuous recording under one condition. With `--take-frames 30` it lasts
+about 10 s, saves 30 frames and stops by itself.
+
+| | Quick plan (section 2) | Full plan (section 3) |
 |---|---|---|
-| People with consent | 6 | 10–15 (swap data with classmates) |
-| Takes per person | 1 per label (4) | 3 per label (12) |
-| Frames | ~2,000 | ~5,000–8,000 |
-
-A **take** is one continuous recording under one condition: about 20 s, 60 saved frames, and it stops by itself.
+| Live people | 6–8, 2 takes each | 10–15, 3 takes each |
+| Fake identities | AI-generated faces + 2–3 real people | every live person |
+| Takes in total | ~45 | ~120+ |
+| Frames | ~1,300–1,500 | ~5,000+ |
+| Time | ~45 min with preparation | several hours |
 
 ---
 
 ## 0. Before you start
 
-- **Consent.** Every participant reads and signs the consent form at the end of this page.
+- **Consent.** Every real participant reads and signs the consent form at the end of this page.
   Keep signed forms on paper or in `consent/` (git-ignored). No consent, no recording.
-- **Pseudonymous IDs.** Participants are `p01`, `p02`, … in all files. The list that maps names to IDs
-  stays in `consent/` and never appears in code, the dataset or the report.
-- **Material to prepare for each participant:**
-  - one frontal photo (taken separately from the live recordings), for prints and screens;
-  - one 10–20 s selfie video (talking, turning a little), for replays;
-  - **2 or more prints**: plain office paper and glossy photo paper, or two different printers;
-    colour, and one in black & white if possible;
-  - **2 or more screens**: phones (OLED and LCD if possible), a laptop, a tablet.
-- **Optional extra fake identities.** Print or show AI-generated faces (no real person, so no consent
-  needed). Record them as `gen01`, `gen02`, … with fake labels only.
+- **Pseudonymous IDs.** Real people are `p01`, `p02`, …; AI-generated faces are `gen01`, `gen02`.
+  The list that maps names to IDs stays in `consent/` and never appears in code, data or the report.
+- **AI-generated faces** (for example from thispersondoesnotexist.com: refresh and save, about 30 times).
+  They belong to no real person, so they need no consent. Put about 20 in a folder `set A` and about 10
+  in `set B`. Set B is kept for testing only (see section 5).
 
 ## 1. Setup
 
 1. Connect the PC to the iPhone's **Personal Hotspot** (or the same Wi-Fi), then open **DroidCam**.
 2. Put the phone on a **stand at face height, 50–80 cm away**, the way you will set it up in class.
-   Do some takes hand-held as well.
 3. Use the **same app, resolution and rotation** for all data and for the demo.
 
+## 2. Quick plan (~45 minutes)
+
+`<URL>` below is the DroidCam address, e.g. `http://172.20.10.1:4747/video`.
+In the window: keys `1`–`4` choose the label, **SPACE** records a take.
+
+**A. Real faces: as many different people as possible, about 1 minute each**
 ```powershell
-python -m liveness.collect --person p01 --source http://172.20.10.1:4747/video
+python -m liveness.collect --person p01 --take-frames 30 --source <URL>
 ```
+- 2 takes per person (key `1`): one near a window or bright lamp, one somewhere darker or in another room.
+- During a take, slowly move closer and further, turn the head a little, talk or smile.
+- Ask each person for a **10–15 s selfie video** from their own phone (for replays, part D).
 
-## 2. Recipe for one person (about 15 minutes, 12 takes)
+**B. Screen: slideshow of AI faces (one take = many faces)**
+```powershell
+python -m liveness.collect --person gen01 --label screen --take-frames 30 --source <URL>
+```
+- Show set A as a full-screen slideshow (about 1 face per second) and point the phone at it.
+- One take on the laptop and one on a phone, each at **low and high brightness** (4 takes).
+- Repeat with set B as `--person gen02` (2 takes).
 
-| Key | Label | Takes | Vary between takes |
-|---|---|---|---|
-| `1` | real | 3 | window light / lamp / dim; different room or background; distance 30–100 cm; head turned ±30°; talking, smiling; glasses on/off; sometimes a hand near the face |
-| `2` | print | 3 | office paper held flat / photo paper bent / tilted and moving; held at different distances; once cut out around the face |
-| `3` | screen | 3 | photo on a phone / laptop / tablet; brightness low and high; with and without reflections |
-| `4` | replay | 3 | the person's video on a phone / a laptop in full screen / in a small window |
+**C. Print: AI faces on paper**
+```powershell
+python -m liveness.collect --person gen01 --label print --take-frames 30 --source <URL>
+```
+- Print 4 faces of set A and 2 of set B, **one face per page**, large. Use office paper and, if you
+  can, glossy photo paper or a second printer.
+- One or two takes per page: held flat, bent, tilted, moving, near and far. Set B pages as `gen02`.
 
-Press the number key, then **SPACE** to record. Slowly change distance and angle during the take.
-The take stops by itself after 60 frames. Use `--tag` to note the condition, e.g. `--tag lamp` or
-`--tag glossy-paper`.
+**D. Replay: the selfie videos played on screens**
+```powershell
+python -m liveness.collect --person p01 --label replay --take-frames 30 --source <URL>
+```
+- `--person` is the person **in the video**. Play it full screen on the laptop and on a phone (2 takes).
 
-## 3. While recording
+**E. Fakes of 2–3 real people (important)**
+For yourself and one or two participants who agreed: one print, one screen photo and one replay each,
+recorded under their own ID (`--person p01 --label print`, …). Without this, the model can learn
+"AI-looking face = fake" instead of "paper or screen = fake".
+
+| Part | Takes | Camera time |
+|---|---|---|
+| A. Real: 6–8 people × 2 | 12–16 | ~5 min |
+| B. Screen: slideshows | 6 | ~2 min |
+| C. Print: 6 pages × 1–2 | 6–12 | ~3 min |
+| D. Replay: 5 videos × 2 | 10 | ~3 min |
+| E. Fakes of real people | 6–9 | ~2 min |
+
+## 3. Full plan (if there is more time)
+
+The same per person, with 3 takes per label and more variation:
+
+| Key | Label | Vary between takes |
+|---|---|---|
+| `1` | real | window light / lamp / dim; different room or background; distance 30–100 cm; head turned ±30°; talking, smiling; glasses on/off; sometimes a hand near the face |
+| `2` | print | office paper held flat / photo paper bent / tilted and moving; held at different distances; once cut out around the face |
+| `3` | screen | photo on a phone / laptop / tablet; brightness low and high; with and without reflections |
+| `4` | replay | the person's video on a phone / a laptop in full screen / in a small window |
+
+Use `--tag` to note the condition, e.g. `--tag lamp` or `--tag glossy-paper`.
+
+## 4. While recording
 
 - **Green box = frame is saved. Red box = not saved**, with the reason on screen: no face, face too
   small, or two faces in view.
@@ -64,26 +105,25 @@ The take stops by itself after 60 frames. Use `--tag` to note the condition, e.g
   of view, or far enough away that it's small.
 - Pressed the wrong label? Press **X** right after the take to delete it.
 
-## 4. Don't teach the model shortcuts
+## 5. Don't teach the model shortcuts
 
 A network learns the *easiest* difference between the classes. Make sure that difference is
 live versus fake, and nothing else:
 
 - **Same rooms and light for real and fake.** If all fakes are recorded at the desk and all real faces
   at the window, the model learns "desk = fake".
-- **Make fakes of the same people you record live.** If p01 is only ever real, the model can learn
-  "p01's face = real".
+- **Fakes of some real people too** (part E), so a face's identity or "AI look" can't be the answer.
 - **Hands appear in both classes.** Prints are held by fingers, so sometimes have a hand near the face
   in real takes too.
-- **Vary the backgrounds** behind both classes.
 
-## 5. People for testing
+## 6. People for testing
 
-About 2 people will be **held out**: never used for training, only for the final test (task 5).
-Record them exactly like everyone else. Their results show how the model does on strangers,
-which is what happens in the live test.
+About 2 live people (and the AI set B, `gen02`) are **held out**: never used for training, only for the
+final test. Record them exactly like everyone else. Their results show how the model does on
+strangers, which is what happens in the live test. The split is made automatically (task 5) so that
+the test group contains real faces and all three kinds of fake.
 
-## 6. Importing videos and classmates' data
+## 7. Importing videos and classmates' data
 
 Videos recorded with the iPhone Camera app (set **Settings → Camera → Formats → Most Compatible**,
 **Record Video → 1080p 30 fps**, and turn **HDR Video off**):
@@ -93,7 +133,7 @@ python -m liveness.collect --person p05 --label replay --source D:\clips\p05_rep
 python -m liveness.collect --person p05 --label print  --source D:\clips\p05_prints\
 ```
 
-Each video becomes one take, with 60 frames spread over the whole video. A folder of photos becomes one take.
+Each video becomes one take, with frames spread over the whole video. A folder of photos becomes one take.
 
 **Sharing with classmates** is allowed. Share privately (USB or a restricted link, never a public
 repository), only data of people who agreed to sharing within the course, and prefix IDs to avoid
@@ -103,7 +143,7 @@ Takes already in this project's layout (`data/raw/<person>/<label>/<take>/`) can
 Note: the live stream is the same kind of picture the model sees in the demo. Imported phone videos are
 sharper and compressed differently, so use them **in addition to** live takes, not instead of them.
 
-## 7. Check progress
+## 8. Check progress
 
 ```powershell
 python -m liveness.summary              # table of frames/takes per person and label + to-do list
