@@ -57,6 +57,27 @@ MIN_FACE_PX = 60           # ignore faces whose box is smaller than this (too fa
 DET_MIN_CONFIDENCE = 0.5   # face-detector confidence threshold
 
 # ----------------------------------------------------------------------------
+# Face detector: off-the-shelf MediaPipe BlazeFace (allowed by the assignment).
+# It only FINDS the face; the REAL/FAKE decision is made by our own model.
+# ----------------------------------------------------------------------------
+# "short": tuned for faces within ~2 m of the camera (selfie distance), fastest.
+# "full":  also finds smaller / farther faces (up to ~5 m), a little slower.
+# We use "full": on a test clip of a moving face, short-range found the face in only
+# 30/60 frames, full-range in 60/60, for ~4 ms instead of ~2 ms per frame on the CPU.
+# A detector that drops faces makes the demo hesitate, so reliability wins.
+# The two variants draw boxes of different size, so the choice is fixed here once:
+# data collection and the demo must use the same detector (same crop).
+_MP_MODELS = "https://storage.googleapis.com/mediapipe-models/face_detector"
+DETECTOR_MODELS = {
+    "short": ("blaze_face_short_range.tflite",
+              f"{_MP_MODELS}/blaze_face_short_range/float16/1/blaze_face_short_range.tflite"),
+    "full": ("blaze_face_full_range.tflite",
+             f"{_MP_MODELS}/blaze_face_full_range/float16/latest/blaze_face_full_range.tflite"),
+}
+DETECTOR = "full"
+DETECTOR_DIR = MODELS_DIR / "detector"
+
+# ----------------------------------------------------------------------------
 # Model input
 # ----------------------------------------------------------------------------
 # ImageNet-pretrained networks expect 224x224 RGB, normalised with the ImageNet

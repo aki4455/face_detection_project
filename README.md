@@ -21,8 +21,12 @@ fine-tuned model.
 
 ```
 liveness/            all code (run modules with `python -m liveness.<module>`)
-  config.py          shared settings: paths, labels, face-crop geometry, input size
+  config.py          shared settings: paths, labels, face-crop geometry, input size, detector
   check_env.py       environment check
+  camera.py          phone stream / device / video-file reader (newest-frame thread, auto-reconnect)
+  face.py            MediaPipe face detector + crop_face(): the one frame -> model-input function
+  overlay.py         drawing helpers for the windows
+  preview.py         live preview of the phone stream with face box and model-input crop
 data/                PRIVATE face images (git-ignored, never published)
 models/              trained weights + face-detector model (git-ignored)
 docs/figures/        face-free figures for the report (confusion matrix, curves)
@@ -40,10 +44,41 @@ python -m liveness.check_env          # versions + current GPU load (does not us
 python -m liveness.check_env --gpu    # also runs a short CUDA test
 ```
 
+## Phone camera (iPhone)
+
+The live picture must come from a phone (laptop webcams are not accepted). Two ways:
+
+**A. DroidCam (recommended, no software on the laptop)**
+1. Install *DroidCam* from the App Store and open it. It shows the phone's IP and port `4747`.
+2. Laptop and phone on the same network, then:
+   ```powershell
+   python -m liveness.preview --source http://<PHONE-IP>:4747/video
+   ```
+3. Only one viewer at a time: close any browser tab showing the stream.
+   Keep the app in front and the screen on (Settings → Display & Brightness → Auto-Lock → Never).
+
+**B. Iriun Webcam (phone appears as a webcam)**
+Install *Iriun Webcam* on the iPhone and its Windows client on the laptop, then:
+```powershell
+python -m liveness.preview --list-devices     # laptop webcam is usually 0, the phone 1 or 2
+python -m liveness.preview --source 1
+```
+Make sure the index you use is the **phone**, not the laptop webcam.
+
+**In class:** university Wi-Fi often blocks traffic between devices. Turn on the iPhone's
+**Personal Hotspot** and connect the laptop to it. The phone's address is then usually
+`172.20.10.1`, so the source is `http://172.20.10.1:4747/video`.
+
+If the picture arrives sideways, add `--rotate 90` (or 180/270). Collect data and run the demo
+with the **same** app, resolution and rotation: the model learns what this camera's pictures look like.
+
+In the preview window: green box = the face the model will judge (the largest),
+yellow square = the region cut out for the model, top-right = the exact 224×224 model input.
+
 ## Progress
 
 1. [x] Project setup and environment
-2. [ ] Phone camera stream and face detection
+2. [x] Phone camera stream and face detection
 3. [ ] Data collection tool
 4. [ ] Dataset collection
 5. [ ] Person-wise split and dataset pipeline

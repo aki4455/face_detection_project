@@ -45,6 +45,8 @@ models/
 *.onnx
 *.tflite
 *.safetensors
+# unfinished downloads (the detector model is fetched on first run)
+*.part
 
 # =============================================================================
 # Documents: the assignment handout (course material) and the report PDF
