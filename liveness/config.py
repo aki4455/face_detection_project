@@ -14,12 +14,14 @@ ROOT = Path(__file__).resolve().parents[1]
 
 DATA_DIR = ROOT / "data"                  # PRIVATE (faces). Git-ignored, never published.
 RAW_DIR = DATA_DIR / "raw"                # full phone frames: raw/<person>/<label>/<session>/*.jpg
-CROPS_DIR = DATA_DIR / "crops"            # face crops cut from the raw frames
-MANIFEST_CSV = DATA_DIR / "manifest.csv"  # one row per crop: path, person, label, split
+CROPS_DIR = DATA_DIR / "crops"            # face crops cut from the raw frames (same layout as raw/)
+MANIFEST_CSV = DATA_DIR / "manifest.csv"  # one row per crop: path, person, label, take, ...
+SPLIT_JSON = DATA_DIR / "split.json"      # which person is in which group (train / val / test)
+SPLITS = ("train", "val", "test")
 
 MODELS_DIR = ROOT / "models"              # trained weights + face-detector model. Git-ignored.
-RUNS_DIR = ROOT / "runs"                  # one folder per training run (logs, curves, checkpoints)
-OUTPUTS_DIR = ROOT / "outputs"            # evaluation results
+RUNS_DIR = ROOT / "runs"                  # one folder per training run (logs, curves, checkpoints). Git-ignored.
+OUTPUTS_DIR = ROOT / "outputs"            # data statistics and evaluation results. Git-ignored.
 FIGURES_DIR = ROOT / "docs" / "figures"   # face-free figures for the README/report (committed)
 
 # ----------------------------------------------------------------------------

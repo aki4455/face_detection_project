@@ -30,9 +30,13 @@ liveness/            all code (run modules with `python -m liveness.<module>`)
   preview.py         live preview of the phone stream with face box and model-input crop
   collect.py         record labelled takes from the phone, or import videos / image folders
   summary.py         frames and takes per person and label, with a to-do list
+  prepare.py         cut face crops from all raw frames (same crop as the demo) + run the split
+  split.py           person-wise train / val / test split and its statistics
+  data.py            dataset, augmentations, balanced sampling, demo-side preprocessing
 docs/DATA_COLLECTION.md   what to record and how, plus a consent form template
 data/                PRIVATE face images (git-ignored, never published)
 models/              trained weights + face-detector model (git-ignored)
+outputs/             statistics and results computed from the private data (git-ignored)
 docs/figures/        face-free figures for the report (confusion matrix, curves)
 ```
 
@@ -96,13 +100,27 @@ python -m liveness.summary    # what has been collected so far
 Frames are saved as `data/raw/<person>/<label>/<take>/000001.jpg` plus `take.json`. Only frames
 with exactly one sufficiently large face are kept, at most one every 0.33 s.
 
+## Preparing the data
+
+```powershell
+python -m liveness.prepare                     # face crops + automatic person-wise split
+python -m liveness.prepare --test p07,gen02    # or choose the held-out test people yourself
+```
+
+Every frame is re-detected and cut with the same `crop_face()` the demo uses (224×224, saved to
+`data/crops/`, listed in `data/manifest.csv`). Then every identity goes to exactly one group:
+**train** (learning), **val** (choosing the best epoch and the threshold) or **test** (final
+evaluation on people the model has never seen). The split keeps real faces and all three fake
+types in every group and is saved in `data/split.json`; the statistics for the report are in
+`outputs/data_split.md`. Re-running after recording more data only crops the new frames.
+
 ## Progress
 
 1. [x] Project setup and environment
 2. [x] Phone camera stream and face detection
 3. [x] Data collection tool
 4. [ ] Dataset collection
-5. [ ] Person-wise split and dataset pipeline
+5. [x] Person-wise split and dataset pipeline
 6. [ ] Model and transfer learning
 7. [ ] Evaluation on held-out people and threshold choice
 8. [ ] Real-time demo

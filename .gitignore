@@ -38,6 +38,10 @@ consent/
 # Data received from classmates, before it is imported into data/raw.
 incoming/
 
+# Results derived from the private data (split statistics, evaluation outputs, failure
+# cases). Face-free figures meant for the report are copied to docs/figures/.
+outputs/
+
 # =============================================================================
 # Models: trained weights are large binaries and must stay our own work
 # (assignment: trained models may not be shared). The face-detector model is
