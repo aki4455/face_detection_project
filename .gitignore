@@ -33,6 +33,11 @@ data/
 !docs/figures/
 !docs/figures/*.png
 
+# Signed consent forms and the name <-> participant-id list (contain real names).
+consent/
+# Data received from classmates, before it is imported into data/raw.
+incoming/
+
 # =============================================================================
 # Models: trained weights are large binaries and must stay our own work
 # (assignment: trained models may not be shared). The face-detector model is

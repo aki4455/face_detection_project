@@ -15,33 +15,24 @@ Keys: q or Esc = quit.
 from __future__ import annotations
 
 import argparse
-import sys
 import time
 
 import cv2
 
 from . import config
 from . import overlay as ov
-from .camera import FrameSource, list_devices
+from .camera import list_devices
+from .cli import add_camera_args, open_source
 from .face import FaceDetector, crop_box, crop_face
 
 WINDOW = "Preview: phone camera + face detector (q = quit)"
 
 
-def add_camera_args(ap: argparse.ArgumentParser) -> None:
-    """Camera options shared by preview, collect and demo."""
-    ap.add_argument("--source", help="phone stream URL, device index (e.g. 1) or video file")
-    ap.add_argument("--rotate", type=int, default=0, choices=[0, 90, 180, 270],
-                    help="rotate frames clockwise (if the phone stream arrives sideways)")
-    ap.add_argument("--width", type=int, help="requested width (device sources only)")
-    ap.add_argument("--height", type=int, help="requested height (device sources only)")
-    ap.add_argument("--detector", default=config.DETECTOR, choices=sorted(config.DETECTOR_MODELS),
-                    help="MediaPipe face-detector variant")
-
-
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     add_camera_args(ap)
+    ap.add_argument("--detector", default=config.DETECTOR, choices=sorted(config.DETECTOR_MODELS),
+                    help="MediaPipe face-detector variant (to compare; the project uses config.DETECTOR)")
     ap.add_argument("--list-devices", action="store_true", help="list camera device indices and exit")
     args = ap.parse_args()
 
@@ -56,10 +47,7 @@ def main() -> None:
     if args.source is None:
         ap.error("--source is required (or use --list-devices)")
 
-    try:
-        src = FrameSource(args.source, rotate=args.rotate, width=args.width, height=args.height)
-    except ConnectionError as e:
-        sys.exit(f"\n{e}\n")
+    src = open_source(args)
     detector = FaceDetector(args.detector)
     print(f"Opened {src.describe()}  |  detector: {detector.kind}-range  |  q = quit")
 

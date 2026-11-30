@@ -26,7 +26,11 @@ liveness/            all code (run modules with `python -m liveness.<module>`)
   camera.py          phone stream / device / video-file reader (newest-frame thread, auto-reconnect)
   face.py            MediaPipe face detector + crop_face(): the one frame -> model-input function
   overlay.py         drawing helpers for the windows
+  cli.py             camera command-line options shared by all tools
   preview.py         live preview of the phone stream with face box and model-input crop
+  collect.py         record labelled takes from the phone, or import videos / image folders
+  summary.py         frames and takes per person and label, with a to-do list
+docs/DATA_COLLECTION.md   what to record and how, plus a consent form template
 data/                PRIVATE face images (git-ignored, never published)
 models/              trained weights + face-detector model (git-ignored)
 docs/figures/        face-free figures for the report (confusion matrix, curves)
@@ -75,11 +79,28 @@ with the **same** app, resolution and rotation: the model learns what this camer
 In the preview window: green box = the face the model will judge (the largest),
 yellow square = the region cut out for the model, top-right = the exact 224×224 model input.
 
+## Collecting data
+
+Full guide: [docs/DATA_COLLECTION.md](docs/DATA_COLLECTION.md).
+
+```powershell
+# live, one run per person: keys 1-4 choose real/print/screen/replay, SPACE records a take
+python -m liveness.collect --person p01 --source http://172.20.10.1:4747/video
+
+# import a video or a folder of images (e.g. shared by classmates)
+python -m liveness.collect --person p05 --label replay --source D:\clips\p05_replay.mov
+
+python -m liveness.summary    # what has been collected so far
+```
+
+Frames are saved as `data/raw/<person>/<label>/<take>/000001.jpg` plus `take.json`. Only frames
+with exactly one sufficiently large face are kept, at most one every 0.33 s.
+
 ## Progress
 
 1. [x] Project setup and environment
 2. [x] Phone camera stream and face detection
-3. [ ] Data collection tool
+3. [x] Data collection tool
 4. [ ] Dataset collection
 5. [ ] Person-wise split and dataset pipeline
 6. [ ] Model and transfer learning
