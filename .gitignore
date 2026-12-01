@@ -46,6 +46,10 @@ consent/
 # Data received from classmates, before it is imported into data/raw.
 incoming/
 
+# The report source (reports may not be shared between students; it may show failure-case
+# faces). Only the PDF is submitted, on Canvas.
+report/
+
 # Results derived from the private data (split statistics, evaluation outputs, failure
 # cases). Face-free figures meant for the report are copied to docs/figures/.
 outputs/

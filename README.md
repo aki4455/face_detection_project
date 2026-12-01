@@ -39,6 +39,7 @@ liveness/            all code (run modules with `python -m liveness.<module>`)
   train.py           two-phase transfer learning (head first, then the top stages)
   compare.py         trains several freeze policies and keeps the best on validation
   evaluate.py        threshold chosen on validation, final results on the held-out test people
+  demo.py            the live REAL / FAKE demo from the phone camera
   plots.py           face-free figures for the report
 docs/DATA_COLLECTION.md   what to record and how, plus a consent form template
 data/                PRIVATE face images (git-ignored, never published)
@@ -190,6 +191,27 @@ python -m liveness.evaluate       # CPU; writes outputs/evaluation.md and two fi
   is close to what the demo decides from about 1 s of frames.
 - The model's most confident mistakes are copied to `outputs/failures/` for the report's
   "what fools the model" section. That folder is git-ignored, because it contains faces.
+
+## Live demo
+
+```powershell
+python -m liveness.demo --source http://172.20.10.1:4747/video    # iPhone hotspot + DroidCam
+python -m liveness.demo --source http://<PHONE-IP>:4747/video     # same Wi-Fi
+```
+
+1. A face appears. The largest face is cropped exactly as in training and scored frame by
+   frame, while the screen shows **CHECKING** with a progress bar.
+2. After **1 second** (at least 6 frames), one answer appears: **REAL** if the median frame
+   score is at or above the threshold stored by `evaluate`, otherwise **FAKE**. The median
+   means "most frames look real", so a few blurred frames cannot flip it. The time to decide
+   is shown on screen and stays well inside the 3-second limit.
+3. The answer stays fixed while the face stays, so it never flickers. The next trial starts
+   by itself when the face is gone for 0.7 s or is replaced, i.e. the face box jumps.
+   No key presses and no blinking or head turns are needed.
+4. Each decision is logged to `outputs/demo_log.csv`. No images are saved.
+
+Runs on the GPU if one is available, otherwise on the CPU (about 25 frames/s for ResNet-18).
+Test on a recorded video with `--source clip.mov --headless`.
 
 ## Progress
 
