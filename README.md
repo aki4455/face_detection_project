@@ -38,6 +38,7 @@ liveness/            all code (run modules with `python -m liveness.<module>`)
   metrics.py         APCER / BPCER / ACER, AUC, balanced loss
   train.py           two-phase transfer learning (head first, then the top stages)
   compare.py         trains several freeze policies and keeps the best on validation
+  evaluate.py        threshold chosen on validation, final results on the held-out test people
   plots.py           face-free figures for the report
 docs/DATA_COLLECTION.md   what to record and how, plus a consent form template
 data/                PRIVATE face images (git-ignored, never published)
@@ -170,6 +171,25 @@ ResNet-18 pretrained on ImageNet; its 1000-class layer is replaced by **one REAL
   Optimiser: AdamW, cosine decay, mixed precision on the GPU.
 - The best epoch is chosen on the **validation people**. It is saved to `models/liveness.pt`
   together with the crop and normalisation settings, and its curves to `docs/figures/training_curves.png`.
+
+## Evaluation and threshold
+
+```powershell
+python -m liveness.evaluate       # CPU; writes outputs/evaluation.md and two figures
+```
+
+- **Threshold, chosen on the validation people only.** It minimises a bank's expected cost,
+  `3 × APCER_worst + 1 × BPCER`, keeping validation BPCER ≤ 20%. A fake accepted is fraud;
+  a real customer rejected only has to try again, but a bank cannot turn most customers away.
+  APCER_worst is the attack type that gets through most often, as in ISO/IEC 30107-3. The
+  threshold is stored in `models/liveness.pt`, and the demo uses it.
+- **Results on the test people, who were never used for training or for choosing anything:**
+  APCER per attack type, BPCER, ACER, AUC, the confusion matrix
+  (`docs/figures/confusion_matrix.png`), and errors at every threshold
+  (`docs/figures/error_vs_threshold.png`). Also per identity and per take; a take's mean score
+  is close to what the demo decides from about 1 s of frames.
+- The model's most confident mistakes are copied to `outputs/failures/` for the report's
+  "what fools the model" section. That folder is git-ignored, because it contains faces.
 
 ## Progress
 

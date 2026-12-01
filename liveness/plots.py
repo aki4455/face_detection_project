@@ -16,6 +16,9 @@ import pandas as pd  # noqa: E402
 
 TEXT, TEXT2, GRID = "#191919", "#666666", "#e6e6e6"
 SERIES = ("#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac")
+# sequential blue ramp (steps 100 -> 700), light = near zero
+BLUE_RAMP = ("#cce3fd", "#b6d5f8", "#9dc8f7", "#84b9f3", "#6aabf1", "#519ced", "#338ced", "#257de0",
+             "#2370cd", "#1b64be", "#1757ac", "#0f4a96", "#0e3d7e")
 
 
 def _style(ax, title: str, xlabel: str, ylabel: str | None = None) -> None:
@@ -121,4 +124,63 @@ def comparison_curves(histories: dict[str, pd.DataFrame], path: Path, unfreeze_a
                                          for h in histories.values()])
     ax.legend(frameon=False, fontsize=8, loc="upper right")
     fig.tight_layout()
+    return _save(fig, path)
+
+
+def confusion_matrix(counts: pd.DataFrame, path: Path, title: str = "") -> Path:
+    """Rows = what was in front of the camera (real, print, ...), columns = the decision.
+
+    Cell colour = share of the row (sequential blue), cell text = count and share.
+    """
+    shares = counts.div(counts.sum(axis=1).replace(0, np.nan), axis=0).fillna(0.0)
+    cmap = matplotlib.colors.LinearSegmentedColormap.from_list("blue", BLUE_RAMP)
+    fig, ax = plt.subplots(figsize=(5.2, 0.62 * len(counts) + 1.5), dpi=150)
+    ax.imshow(shares.to_numpy(), cmap=cmap, vmin=0, vmax=1, aspect="auto")
+    # 2 px white gaps between the cells
+    for i in range(len(counts) + 1):
+        ax.axhline(i - 0.5, color="white", linewidth=2)
+    for j in range(counts.shape[1] + 1):
+        ax.axvline(j - 0.5, color="white", linewidth=2)
+    for i in range(len(counts)):
+        for j in range(counts.shape[1]):
+            s = shares.iat[i, j]
+            ax.text(j, i, f"{int(counts.iat[i, j])}\n{s:.0%}", ha="center", va="center", fontsize=9,
+                    color="white" if s >= 0.45 else TEXT)
+    ax.set_xticks(range(counts.shape[1]), counts.columns)
+    ax.set_yticks(range(len(counts)), counts.index)
+    ax.tick_params(length=0, colors=TEXT2, labelsize=9)
+    ax.xaxis.tick_top()
+    for side in ax.spines.values():
+        side.set_visible(False)
+    ax.set_ylabel("in front of the camera", color=TEXT2, fontsize=9)
+    if title:
+        ax.set_title(title, color=TEXT, fontsize=10, loc="left", pad=28)
+    fig.tight_layout()
+    return _save(fig, path)
+
+
+def error_curves(panels: dict[str, pd.DataFrame], threshold: float, path: Path, title: str = "") -> Path:
+    """APCER and BPCER against the decision threshold, one panel per group (val, test).
+
+    Each DataFrame has columns threshold, apcer, bpcer. The chosen threshold is marked.
+    """
+    fig, axes = plt.subplots(1, len(panels), figsize=(5 * len(panels), 3.8), dpi=150, squeeze=False)
+    series = (("apcer", "fakes accepted (APCER)"), ("bpcer", "real rejected (BPCER)"))
+    for ax, (name, df) in zip(axes[0], panels.items()):
+        for i, (key, label) in enumerate(series):
+            ax.plot(df["threshold"], df[key], color=SERIES[i], linewidth=2, label=label)
+        _style(ax, name, "threshold (accept as REAL when score >= threshold)", "error rate")
+        ax.set_xlim(0, 1.18)
+        ax.set_ylim(-0.02, 1.02)
+        ax.set_xticks(np.linspace(0, 1, 6))
+        ax.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0, decimals=0))
+        _end_labels(ax, [(1.0, float(df[key].iloc[-1]), label.split(" (")[1].rstrip(")")) for key, label in series])
+        ax.axvline(threshold, color=TEXT2, linewidth=1, linestyle="--")
+        ax.annotate(f"chosen {threshold:.2f}", (threshold, 1), xycoords=("data", "axes fraction"),
+                    xytext=(4, -4), textcoords="offset points", va="top", color=TEXT2, fontsize=8)
+    handles, labels = axes[0][0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="upper right", ncol=2, frameon=False, fontsize=9)
+    if title:
+        fig.suptitle(title, color=TEXT, fontsize=11, x=0.01, ha="left")
+    fig.tight_layout(rect=(0, 0, 1, 0.93))
     return _save(fig, path)
