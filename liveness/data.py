@@ -28,14 +28,15 @@ _STD = torch.tensor(config.IMAGENET_STD).view(1, 3, 1, 1)
 
 
 # ----------------------------------------------------------------------------- frames table
-def load_frames(data_dir: Path = config.DATA_DIR) -> pd.DataFrame:
-    """The manifest with a `split` column (train / val / test) taken from split.json."""
+def load_frames(data_dir: Path = config.DATA_DIR, split_path: Path | None = None) -> pd.DataFrame:
+    """The manifest with a `split` column (train / val / test) taken from split.json
+    (or from `split_path`, e.g. one fold of the cross-validation)."""
     manifest = data_dir / config.MANIFEST_CSV.name
     if not manifest.exists():
         raise FileNotFoundError(f"{manifest} not found: run  python -m liveness.prepare  first")
     df = pd.read_csv(manifest, dtype=str, keep_default_na=False)
     df["live"] = df["live"].astype(int)
-    owner = split.person_to_group(split.load(data_dir / config.SPLIT_JSON.name))
+    owner = split.person_to_group(split.load(split_path or data_dir / config.SPLIT_JSON.name))
     df["split"] = df["person"].map(owner)
     missing = df["split"].isna()
     if missing.any():
@@ -110,28 +111,35 @@ def label_shares(frames: pd.DataFrame) -> dict[str, float]:
     return shares
 
 
-def sample_weights(frames: pd.DataFrame) -> np.ndarray:
+OWN_SHARE = 0.5  # default share of our own camera frames within a label (when public frames exist too)
+
+
+def sample_weights(frames: pd.DataFrame, own_share: float = OWN_SHARE) -> np.ndarray:
     """Per-frame sampling weight.
 
     1. Each label gets its share (label_shares).
-    2. Within a label, our own camera data and the public data (CelebA-Spoof) get HALF each when
-       both exist. The public data has far more takes; without this our few iPhone/DroidCam
-       takes, the camera the demo uses, would be a tiny fraction of every batch.
+    2. Within a label, our own camera data gets `own_share` and the public data (CelebA-Spoof)
+       the rest, when both exist. The public data has far more takes; without this our few
+       iPhone/DroidCam takes, the camera the demo uses, would be a tiny fraction of every batch.
+       Too large a share, with very few own people, lets the model memorise those people
+       (see crossval.py), so the share is a training setting.
     3. Within a label and source, every take (= one recording condition) counts equally,
        however many frames it has.
     """
     shares = label_shares(frames)
     source = pd.Series(np.where(frames["person"].map(config.is_public), "public", "own"), index=frames.index)
     take_id = frames["person"] + "/" + frames["label"] + "/" + frames["take"]
-    sources_per_label = source.groupby(frames["label"]).nunique()
+    both = frames["label"].map(source.groupby(frames["label"]).nunique() == 2)
+    source_share = np.where(both, np.where(source == "own", own_share, 1.0 - own_share), 1.0)
     takes_per_group = take_id.groupby([frames["label"], source]).nunique().to_dict()  # {(label, source): n}
     n_takes = pd.Series(list(zip(frames["label"], source)), index=frames.index).map(takes_per_group)
     frames_per_take = take_id.map(take_id.value_counts())
-    w = frames["label"].map(shares) / frames["label"].map(sources_per_label) / n_takes / frames_per_take
+    w = frames["label"].map(shares) * source_share / n_takes / frames_per_take
     return w.to_numpy(dtype=np.float64)
 
 
-def balanced_sampler(frames: pd.DataFrame, seed: int = config.SEED) -> WeightedRandomSampler:
+def balanced_sampler(frames: pd.DataFrame, seed: int = config.SEED,
+                     own_share: float = OWN_SHARE) -> WeightedRandomSampler:
     gen = torch.Generator().manual_seed(seed)
-    weights = torch.as_tensor(sample_weights(frames), dtype=torch.double)
+    weights = torch.as_tensor(sample_weights(frames, own_share), dtype=torch.double)
     return WeightedRandomSampler(weights, num_samples=len(frames), replacement=True, generator=gen)

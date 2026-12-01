@@ -39,6 +39,7 @@ liveness/            all code (run modules with `python -m liveness.<module>`)
   train.py           two-phase transfer learning (head first, then the top stages)
   compare.py         trains several freeze policies and keeps the best on validation
   evaluate.py        threshold chosen on validation, final results on the held-out test people
+  crossval.py        leave-one-person-out check on own-camera data, demo threshold, final demo model
   demo.py            the live REAL / FAKE demo from the phone camera
   plots.py           face-free figures for the report
 docs/DATA_COLLECTION.md   what to record and how, plus a consent form template
@@ -191,6 +192,30 @@ python -m liveness.evaluate       # CPU; writes outputs/evaluation.md and two fi
   is close to what the demo decides from about 1 s of frames.
 - The model's most confident mistakes are copied to `outputs/failures/` for the report's
   "what fools the model" section. That folder is git-ignored, because it contains faces.
+
+## What the evaluation found, and the demo model
+
+On the held-out test person (p01, a real face filmed with our camera), the first model said
+**FAKE** for 94% of the frames, while it scored the only own live person in training (p02) as
+1.00. With one own live face in training, the model learned "a live face through this camera =
+p02" instead of "live vs. fake". A threshold chosen on public faces did not fit our camera either.
+
+```powershell
+python -m liveness.crossval --own-share 0.2 --unfreeze all            # compare one setting
+python -m liveness.crossval --own-share 0.2 --unfreeze all --final    # + train the demo model
+```
+
+- **Leave-one-person-out:** each fold holds out one own live person and one AI-face
+  identity, and trains on everyone else plus the public data. The held-out frames, pooled
+  over the folds, come from people the fold's model never saw, filmed with our camera.
+- They are used to compare settings, mainly `--own-share`: the share of own frames in each
+  class of a batch. A smaller share leaves less room to memorise our two faces.
+- They also choose the **demo threshold**, with the same bank rule.
+- `--final` trains the demo model on all people and stores that threshold in
+  `models/liveness.pt`. The model evaluated in the report is kept as
+  `models/liveness_heldout_eval.pt`.
+- These numbers are optimistic: p01 had already been looked at, and no untouched own live
+  person is left.
 
 ## Live demo
 

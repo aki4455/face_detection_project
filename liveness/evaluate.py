@@ -78,8 +78,8 @@ def sweep(df: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def choose_threshold(val_curve: pd.DataFrame) -> tuple[float, dict]:
-    """Bank rule on the val people: lowest cost among thresholds that keep BPCER <= MAX_BPCER."""
+def choose_threshold(val_curve: pd.DataFrame, where: str = "the val people") -> tuple[float, dict]:
+    """Bank rule: lowest cost among thresholds that keep BPCER <= MAX_BPCER (on the given scores)."""
     cost = COST_FALSE_ACCEPT * val_curve["apcer_worst"] + COST_FALSE_REJECT * val_curve["bpcer"]
     usable = val_curve["bpcer"] <= MAX_BPCER + 1e-9
     capped = bool(usable.any())
@@ -90,8 +90,8 @@ def choose_threshold(val_curve: pd.DataFrame) -> tuple[float, dict]:
     ties = val_curve.loc[usable & np.isclose(cost, best), "threshold"].to_numpy()
     t = float(ties[len(ties) // 2])                              # middle of the optimal range
     eer_i = int((val_curve["apcer"] - val_curve["bpcer"]).abs().idxmin())
-    rule = {"rule": f"min {COST_FALSE_ACCEPT:g} x APCER_worst + {COST_FALSE_REJECT:g} x BPCER on the val people"
-                    + (f", with val BPCER <= {MAX_BPCER:.0%}" if capped else " (BPCER limit not reachable)"),
+    rule = {"rule": f"min {COST_FALSE_ACCEPT:g} x APCER_worst + {COST_FALSE_REJECT:g} x BPCER on {where}"
+                    + (f", with BPCER <= {MAX_BPCER:.0%}" if capped else " (BPCER limit not reachable)"),
             "val_cost": float(best), "optimal_range": [float(ties.min()), float(ties.max())],
             "eer_threshold_val": float(val_curve.at[eer_i, "threshold"])}
     return t, rule

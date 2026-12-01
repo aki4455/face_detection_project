@@ -8,9 +8,10 @@ How one trial works (no key presses, no blinking or head turns are asked for):
   1. A face appears: the largest face is cropped exactly as in training (face.crop_face) and
      scored by our model, frame by frame. The screen shows CHECKING with a progress bar.
   2. After DECISION_WINDOW_S seconds (and at least MIN_FRAMES scored frames) ONE answer is
-     shown: REAL if the median frame score >= the threshold chosen on the validation people
-     (stored in the model file by evaluate.py), else FAKE. The median = "most frames look
-     real", so a few blurred or badly lit frames cannot flip the answer.
+     shown: REAL if the median frame score >= the threshold stored in the model file, else
+     FAKE. For the demo model, crossval.py chose it on held-out own-camera frames.
+     The median = "most frames look real", so a few blurred or badly lit frames cannot
+     flip the answer.
   3. The answer then stays fixed while the face stays: no flicker between REAL and FAKE
      (the first answer is the one that counts in the test).
   4. The next trial starts by itself when the face is gone for ABSENT_RESET_S seconds, or when

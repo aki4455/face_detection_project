@@ -65,6 +65,8 @@ class TrainConfig:
     figures_dir: Path | None = config.FIGURES_DIR
     name: str = ""
     promote: bool = True
+    own_share: float = 0.5        # share of our own camera frames within each label (rest: public data)
+    split_file: Path | None = None  # default: <data_dir>/split.json
 
 
 # ----------------------------------------------------------------------------- setup
@@ -102,7 +104,7 @@ def make_loaders(frames: pd.DataFrame, cfg: TrainConfig, device: torch.device):
     crops = cfg.data_dir / config.CROPS_DIR.name
     kw = {"num_workers": cfg.workers, "pin_memory": device.type == "cuda", "persistent_workers": cfg.workers > 0}
     train_dl = DataLoader(CropDataset(train_df, build_transform(True), crops), batch_size=cfg.batch_size,
-                          sampler=balanced_sampler(train_df, cfg.seed),
+                          sampler=balanced_sampler(train_df, cfg.seed, cfg.own_share),
                           drop_last=len(train_df) > cfg.batch_size, **kw)  # a batch of 1 breaks BatchNorm
     val_dl = DataLoader(CropDataset(val_df, build_transform(False), crops), batch_size=cfg.batch_size * 2,
                         shuffle=False, **kw)
@@ -228,8 +230,9 @@ def run_training(cfg: TrainConfig) -> dict:
     if device.type == "cuda":
         torch.backends.cudnn.benchmark = True
 
-    frames = load_frames(cfg.data_dir)
-    split_groups = load_split(cfg.data_dir / config.SPLIT_JSON.name)["groups"]
+    split_path = cfg.split_file or cfg.data_dir / config.SPLIT_JSON.name
+    frames = load_frames(cfg.data_dir, split_path)
+    split_groups = load_split(split_path)["groups"]
     train_dl, val_dl, train_df, val_df = make_loaders(frames, cfg, device)
     for name, df in (("train", train_df), ("val", val_df)):
         counts = df["label"].value_counts().reindex(list(config.LABELS), fill_value=0)
@@ -340,6 +343,9 @@ def add_train_args(ap: argparse.ArgumentParser) -> None:
     ap.add_argument("--runs-dir", type=Path, default=d.runs_dir)
     ap.add_argument("--models-dir", type=Path, default=d.models_dir)
     ap.add_argument("--figures-dir", type=Path, default=d.figures_dir)
+    ap.add_argument("--own-share", type=float, default=d.own_share,
+                    help="share of our own camera frames within each label, the rest public (default 0.5)")
+    ap.add_argument("--split-file", type=Path, default=None, help="use this split instead of data/split.json")
 
 
 def config_from_args(args: argparse.Namespace, **override) -> TrainConfig:
