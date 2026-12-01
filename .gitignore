@@ -33,6 +33,14 @@ data/
 !docs/figures/
 !docs/figures/*.png
 
+# Downloaded dataset archives (CelebA-Spoof is ~72 GB of face images, licence forbids
+# redistribution) and any other archive that could contain face images.
+*.[zZ][iI][pP]
+*.7[zZ]
+*.[rR][aA][rR]
+*.[tT][aA][rR]
+*.[gG][zZ]
+
 # Signed consent forms and the name <-> participant-id list (contain real names).
 consent/
 # Data received from classmates, before it is imported into data/raw.
@@ -41,6 +49,8 @@ incoming/
 # Results derived from the private data (split statistics, evaluation outputs, failure
 # cases). Face-free figures meant for the report are copied to docs/figures/.
 outputs/
+# Training runs: checkpoints (our own trained model, may not be shared), logs, curves.
+runs/
 
 # =============================================================================
 # Models: trained weights are large binaries and must stay our own work

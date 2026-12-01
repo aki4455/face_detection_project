@@ -2,6 +2,7 @@
 
     python -m liveness.prepare                      # crop new frames + person-wise split
     python -m liveness.prepare --test p07,gen02     # choose the held-out test people yourself
+    python -m liveness.prepare --test p01,gen02 --rest-train   # ... and every other own person -> train
     python -m liveness.prepare --force              # re-crop everything
 
 For every raw frame data/raw/<person>/<label>/<take>/<n>.jpg the face is detected again and
@@ -131,6 +132,7 @@ def main() -> None:
     ap.add_argument("--test", help="comma-separated identities to hold out for the final test (remembered)")
     ap.add_argument("--val", help="comma-separated identities for validation (remembered)")
     ap.add_argument("--reset", action="store_true", help="forget remembered --test/--val choices")
+    split.add_rest_train_arg(ap)
     ap.add_argument("--force", action="store_true", help="re-crop every frame")
     ap.add_argument("--data-dir", type=Path, default=config.DATA_DIR,
                     help="folder with raw/; crops/, manifest.csv and split.json are written there (default data/)")
@@ -146,7 +148,7 @@ def main() -> None:
         raise SystemExit("No face crops: nothing to split")
     try:
         split.run(manifest.astype(str), args.data_dir / config.SPLIT_JSON.name, split.parse_ids(args.test),
-                  split.parse_ids(args.val), args.reset, config.SEED, args.outputs_dir)
+                  split.parse_ids(args.val), args.reset, config.SEED, args.outputs_dir, args.rest_train)
     except ValueError as e:
         print(f"\nSplit not made yet: {e}")
 

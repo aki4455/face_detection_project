@@ -29,13 +29,20 @@ liveness/            all code (run modules with `python -m liveness.<module>`)
   cli.py             camera command-line options shared by all tools
   preview.py         live preview of the phone stream with face box and model-input crop
   collect.py         record labelled takes from the phone, or import videos / image folders
+  celeba_spoof.py    import a balanced sample of the public CelebA-Spoof dataset (train/val only)
   summary.py         frames and takes per person and label, with a to-do list
   prepare.py         cut face crops from all raw frames (same crop as the demo) + run the split
   split.py           person-wise train / val / test split and its statistics
   data.py            dataset, augmentations, balanced sampling, demo-side preprocessing
+  model.py           pretrained CNN with a new REAL/FAKE head, freezing, checkpoints
+  metrics.py         APCER / BPCER / ACER, AUC, balanced loss
+  train.py           two-phase transfer learning (head first, then the top stages)
+  compare.py         trains several freeze policies and keeps the best on validation
+  plots.py           face-free figures for the report
 docs/DATA_COLLECTION.md   what to record and how, plus a consent form template
 data/                PRIVATE face images (git-ignored, never published)
 models/              trained weights + face-detector model (git-ignored)
+runs/                one folder per training run: checkpoint, history, curves (git-ignored)
 outputs/             statistics and results computed from the private data (git-ignored)
 docs/figures/        face-free figures for the report (confusion matrix, curves)
 ```
@@ -100,11 +107,36 @@ python -m liveness.summary    # what has been collected so far
 Frames are saved as `data/raw/<person>/<label>/<take>/000001.jpg` plus `take.json`. Only frames
 with exactly one sufficiently large face are kept, at most one every 0.33 s.
 
+## Public data (CelebA-Spoof)
+
+Only one outside person agreed to be recorded, and we had no printer. Our own data therefore has
+few faces and no printed attacks, so we add a sample of the public
+[CelebA-Spoof](https://github.com/ZhangYuanhan-AI/CelebA-Spoof) dataset (Zhang et al., ECCV 2020;
+10,177 people, labelled spoof types; **non-commercial research licence**, not redistributed here).
+
+```powershell
+python -m liveness.celeba_spoof --zip C:\path\to\CelebA_Spoof.zip   # 1000 train + 250 val people
+```
+
+- The images are read straight from the downloaded zip, which is never unpacked (78 GB).
+  Only the sample, about 5,300 images, is saved under `data/raw/`, in the same layout as our
+  own takes. `prepare` then crops them with **our** detector and crop, exactly as in the demo.
+- Labels: live → `real`; photo / poster / A4 → `print`; PC / tablet / phone screen → `screen`.
+  Paper-cut and 3D masks are not used. Most CelebA-Spoof people were faked with a single
+  medium, so people are picked evenly per fake type, and each brings their live images too.
+- People from CelebA-Spoof's training part go to our **train** group (ids `cstr…`). People
+  from its test part, who are different people, go to our **val** group (`csva…`). Public
+  people are **never in our test group**: the final test measures our own iPhone + DroidCam
+  setup, which is what the live demo uses.
+- In every training batch, each class is split half our own frames and half public frames.
+  Otherwise the thousands of public images would drown out our few phone-camera takes.
+
 ## Preparing the data
 
 ```powershell
 python -m liveness.prepare                     # face crops + automatic person-wise split
 python -m liveness.prepare --test p07,gen02    # or choose the held-out test people yourself
+python -m liveness.prepare --test p01,gen02 --rest-train   # ... and put all other own people in train
 ```
 
 Every frame is re-detected and cut with the same `crop_face()` the demo uses (224×224, saved to
@@ -112,16 +144,41 @@ Every frame is re-detected and cut with the same `crop_face()` the demo uses (22
 **train** (learning), **val** (choosing the best epoch and the threshold) or **test** (final
 evaluation on people the model has never seen). The split keeps real faces and all three fake
 types in every group and is saved in `data/split.json`; the statistics for the report are in
-`outputs/data_split.md`. Re-running after recording more data only crops the new frames.
+`outputs/data_split.md`, with own and public data shown separately. Public people keep their
+fixed group (train or val). Re-running after recording more data only crops the new frames.
+
+## Training
+
+```powershell
+python -m liveness.train          # ResNet-18 (ImageNet), ~1-5 min on the GPU
+python -m liveness.compare        # compare freeze policies: head only / layer4 / layer3+4 / everything
+```
+
+ResNet-18 pretrained on ImageNet; its 1000-class layer is replaced by **one REAL/FAKE output**.
+
+| Part | Parameters | Phase 1 | Phase 2 (default) |
+|---|---|---|---|
+| stem, layer1, layer2 | 0.68 M | frozen | frozen |
+| layer3, layer4 | 10.5 M | frozen | fine-tuned, learning rate 1e-4 |
+| new head | 513 | trained, learning rate 1e-3 | trained |
+
+- **Phase 1** trains only the new head, so its random initial gradients cannot damage the
+  pretrained layers.
+- **Phase 2** unfreezes the top stages (task-specific features) with a 10× lower learning rate.
+  The lower stages keep their generic ImageNet features, and their BatchNorm statistics are frozen too.
+- Loss: binary cross-entropy. Batches are balanced (50% real, about 17% per fake type).
+  Optimiser: AdamW, cosine decay, mixed precision on the GPU.
+- The best epoch is chosen on the **validation people**. It is saved to `models/liveness.pt`
+  together with the crop and normalisation settings, and its curves to `docs/figures/training_curves.png`.
 
 ## Progress
 
 1. [x] Project setup and environment
 2. [x] Phone camera stream and face detection
 3. [x] Data collection tool
-4. [ ] Dataset collection
+4. [ ] Dataset collection: own recordings (in progress); public CelebA-Spoof sample (done)
 5. [x] Person-wise split and dataset pipeline
-6. [ ] Model and transfer learning
+6. [x] Model and transfer learning
 7. [ ] Evaluation on held-out people and threshold choice
 8. [ ] Real-time demo
 9. [ ] README and report
@@ -130,4 +187,5 @@ types in every group and is saved in `data/split.json`; the statistics for the r
 
 Face images are personal data. Everyone photographed for this project agreed to it. Images stay
 on this computer under `data/` (git-ignored; every image and video type is also ignored repo-wide)
-and are deleted after grades are released.
+and are deleted after grades are released. The CelebA-Spoof sample is kept under `data/` the same
+way and is not redistributed, as its licence requires.

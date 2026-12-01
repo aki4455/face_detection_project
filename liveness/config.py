@@ -47,6 +47,29 @@ def is_live(label: str) -> int:
 
 
 # ----------------------------------------------------------------------------
+# Public data (CelebA-Spoof, imported by celeba_spoof.py)
+# ----------------------------------------------------------------------------
+# Public identities are named <prefix><CelebA-Spoof id>, e.g. cstr04930. The prefix fixes
+# their group: people from CelebA-Spoof's own training part go to our train group, people
+# from its test part (different people) to our val group. Public people NEVER go to our
+# test group: the final test measures our own camera setup (iPhone + DroidCam), which is
+# what the live demo uses.
+PUBLIC_PREFIXES = {"cstr": "train", "csva": "val"}
+
+
+def public_group(person: str) -> str | None:
+    """The fixed group of a public identity, or None for our own people (p01, gen01, ...)."""
+    for prefix, group in PUBLIC_PREFIXES.items():
+        if person.startswith(prefix):
+            return group
+    return None
+
+
+def is_public(person: str) -> bool:
+    return public_group(person) is not None
+
+
+# ----------------------------------------------------------------------------
 # Face crop: identical for data collection, training and the live demo
 # ----------------------------------------------------------------------------
 # The detector returns a tight box around the face. We cut a larger SQUARE around

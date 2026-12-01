@@ -53,7 +53,9 @@ def _pivot(df: pd.DataFrame, values: str, agg: str) -> pd.DataFrame:
 
 
 def warnings_for(df: pd.DataFrame) -> list[str]:
+    """To-do list for OUR recordings (public CelebA-Spoof people are complete as imported)."""
     warns = []
+    df = df[~df["person"].map(config.is_public)]
     for person, g in df.groupby("person"):
         missing = [lab for lab in config.LABELS if lab not in set(g["label"])]
         # extra fake-only identities (e.g. AI-generated faces "gen01") are not expected to have live data
@@ -81,14 +83,19 @@ def print_summary(raw_dir: Path = config.RAW_DIR, person: str | None = None) -> 
         print(f"No data yet in {raw_dir}" + (f" for {person}" if person else ""))
         return df
     pd.set_option("display.width", 120)
+    # public people: one row per group instead of one per person
+    shown = df.assign(person=[f"CelebA-Spoof ({config.public_group(p)})" if config.is_public(p) else p
+                              for p in df["person"]])
     print(f"\nFRAMES per person and label  ({raw_dir})")
-    print(_pivot(df, "frames", "sum").to_string())
+    print(_pivot(shown, "frames", "sum").to_string())
     print("\nTAKES per person and label")
-    print(_pivot(df, "take", "count").to_string())
+    print(_pivot(shown, "take", "count").to_string())
 
     total = int(df["frames"].sum())
     live = int(df.loc[df["label"] == "real", "frames"].sum())
-    print(f"\n{total} frames, {len(df)} takes, {df['person'].nunique()} people | "
+    n_public = df.loc[df["person"].map(config.is_public), "person"].nunique()
+    print(f"\n{total} frames, {len(df)} takes, {df['person'].nunique()} people"
+          + (f" ({n_public} of them public)" if n_public else "") + " | "
           f"REAL {live} ({live / total:.0%})  FAKE {total - live} ({(total - live) / total:.0%})")
     warns = warnings_for(df) if not person else [w for w in warnings_for(df) if w.startswith(f"{person}:")]
     if warns:

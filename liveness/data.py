@@ -111,13 +111,23 @@ def label_shares(frames: pd.DataFrame) -> dict[str, float]:
 
 
 def sample_weights(frames: pd.DataFrame) -> np.ndarray:
-    """Per-frame sampling weight: each label gets its share, and within a label every take
-    (= one recording condition) counts equally, however many frames it has."""
+    """Per-frame sampling weight.
+
+    1. Each label gets its share (label_shares).
+    2. Within a label, our own camera data and the public data (CelebA-Spoof) get HALF each when
+       both exist. The public data has far more takes; without this our few iPhone/DroidCam
+       takes, the camera the demo uses, would be a tiny fraction of every batch.
+    3. Within a label and source, every take (= one recording condition) counts equally,
+       however many frames it has.
+    """
     shares = label_shares(frames)
+    source = pd.Series(np.where(frames["person"].map(config.is_public), "public", "own"), index=frames.index)
     take_id = frames["person"] + "/" + frames["label"] + "/" + frames["take"]
-    takes_per_label = take_id.groupby(frames["label"]).nunique()
+    sources_per_label = source.groupby(frames["label"]).nunique()
+    takes_per_group = take_id.groupby([frames["label"], source]).nunique().to_dict()  # {(label, source): n}
+    n_takes = pd.Series(list(zip(frames["label"], source)), index=frames.index).map(takes_per_group)
     frames_per_take = take_id.map(take_id.value_counts())
-    w = frames["label"].map(shares) / frames["label"].map(takes_per_label) / frames_per_take
+    w = frames["label"].map(shares) / frames["label"].map(sources_per_label) / n_takes / frames_per_take
     return w.to_numpy(dtype=np.float64)
 
 

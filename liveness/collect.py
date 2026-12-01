@@ -394,6 +394,9 @@ def main() -> None:
     person = args.person.strip().lower()
     if not PERSON_RE.match(person):
         ap.error("--person must be a short id of letters, digits, '-' or '_' (e.g. p01), not a real name")
+    if config.is_public(person):
+        ap.error(f"--person {person}: ids starting with {', '.join(config.PUBLIC_PREFIXES)} are reserved "
+                 "for the public CelebA-Spoof data")
     args.tag = clean_tag(args.tag)
     if args.source is None:
         ap.error("--source is required")
